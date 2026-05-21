@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Funil Comercial — Controle d</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  body { font-family: 'Inter', system-ui, sans-serif; }
+  .fade-in { animation: fadeIn .25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  select.tag-select { background-image: none; -webkit-appearance: none; appearance: none; padding-right: 1.5rem; }
+  select.tag-select { background-image: url("data:image/svg+xml;charset=US-ASCII,%3Csvg width='10' height='6' viewBox='0 0 10 6' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23475569' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right .4rem center; }
+</style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+<div id="app"></div>
+
+<script>
+const STORAGE_KEY = 'funil_controle_d_v1';
+
+const ETAPAS_TRELLO = [
+  'Geração de Leads',
+  'Proposta',
+  'Negociação',
+  'Declinio',
+  '2ª Edição ESG / Parceria'
+];
+
+const CORES = {
+  'Geração de Leads':       { bg: 'bg-slate-100',   text: 'text-slate-700',  border: 'border-slate-300',  hex: '#64748b' },
+  'Proposta':               { bg: 'bg-indigo-100',  text: 'text-indigo-700', border: 'border-indigo-300', hex: '#6366f1' },
+  'Negociação':             { bg: 'bg-amber-100',   text: 'text-amber-800',  border: 'border-amber-300',  hex: '#f59e0b' },
+  'Declinio':               { bg: 'bg-rose-100',    text: 'text-rose-700',   border: 'border-rose-300',   hex: '#e11d48' },
+  '2ª Edição ESG / Parceria': { bg: 'bg-emerald-100', text: 'text-emerald-700', border: 'border-emerald-300', hex: '#10b981' }
+};
+
+const LEADS_INICIAIS = [
+  { id: 1,  nome: 'Dai',               telefone: '',                  etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Trello: https://trello.com/c/Q6S4DaFZ', arquivado: false },
+  { id: 2,  nome: 'Gi',                telefone: '',                  etapaTrello: 'Negociação',       dataEntrada: '2026-05-18', observacoes: 'Trello: https://trello.com/c/jf6Y1DFJ', arquivado: false },
+  { id: 3,  nome: 'Cotrasa',           telefone: '(41) 32997275',     etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Contato: Luisa ou Larissa | Trello: https://trello.com/c/uTBdjzzQ', arquivado: false },
+  { id: 4,  nome: 'Baú Tarumã',        telefone: '(41) 99733-1259',   etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Contato: Jennifer | Trello: https://trello.com/c/EPMYqhgK', arquivado: false },
+  { id: 5,  nome: 'Daf Barigui',       telefone: '(41) 98516-7479',   etapaTrello: 'Negociação',       dataEntrada: '2026-05-18', observacoes: 'Contato: Evelin | Trello: https://trello.com/c/o858x7L0', arquivado: false },
+  { id: 6,  nome: 'PR Truck Center',   telefone: '(41) 99223-9696',   etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Contato: Rodrigo | Trello: https://trello.com/c/6EievfWr', arquivado: false },
+  { id: 7,  nome: 'HS Furgões',        telefone: '(41) 99185-8526',   etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Contato: Helton | Trello: https://trello.com/c/YhQRF6BL', arquivado: false },
+  { id: 8,  nome: 'Central Peças',     telefone: '(41) 98465-3632',   etapaTrello: 'Declinio',         dataEntrada: '2026-05-18', observacoes: 'Contato: Gustavo Ferraz | Trello: https://trello.com/c/GrVFf8Ca', arquivado: false },
+  { id: 9,  nome: 'LAF Blindados',     telefone: '(41) 996333666',    etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Contato: Denilson | Trello: https://trello.com/c/z5XaIurJ', arquivado: false },
+  { id: 10, nome: 'Gerra Implementos', telefone: '(41) 99734065',     etapaTrello: 'Negociação',       dataEntrada: '2026-05-18', observacoes: 'Contato: Gilvan | Trello: https://trello.com/c/YRmoOi9y', arquivado: false },
+  { id: 11, nome: 'W1',                telefone: '(41) 99615-9578',   etapaTrello: 'Negociação',       dataEntrada: '2026-05-18', observacoes: 'Contato: Stefanel | Trello: https://trello.com/c/rIu3QS3Z', arquivado: false },
+  { id: 12, nome: 'Davinci',           telefone: '(11) 94579-5845',   etapaTrello: 'Negociação',       dataEntrada: '2026-05-19', observacoes: 'Contato: Bruno | Trello: https://trello.com/c/ZWYhjTZu', arquivado: false },
+  { id: 13, nome: 'Martinelli',        telefone: '(41) 99231-4352',   etapaTrello: 'Negociação',       dataEntrada: '2026-05-18', observacoes: 'Contato: Fabio | Trello: https://trello.com/c/4mXM8ENJ', arquivado: false },
+  { id: 14, nome: 'FDC Vida',          telefone: '(41) 99286-6565',   etapaTrello: 'Declinio',         dataEntrada: '2026-05-06', observacoes: 'Contato: Clodoaldo | Trello: https://trello.com/c/oxLoKXaD', arquivado: false },
+  { id: 15, nome: 'FM Pneus',          telefone: '(49) 99104-9339',   etapaTrello: 'Negociação',       dataEntrada: '2026-05-18', observacoes: 'Contato: Marcio | Trello: https://trello.com/c/EvblZGHy', arquivado: false },
+  { id: 16, nome: 'Volvo Nórdica',     telefone: '(41) 99811-7273',   etapaTrello: 'Proposta',         dataEntrada: '2026-05-18', observacoes: 'Contato: Jean | Trello: https://trello.com/c/HwspQkFU', arquivado: false },
+  { id: 17, nome: 'Linshalm',          telefone: '',                  etapaTrello: 'Declinio',         dataEntrada: '2026-05-18', observacoes: 'Trello: https://trello.com/c/tvLP8yBG', arquivado: false },
+  { id: 18, nome: 'Contatos',          telefone: '',                  etapaTrello: 'Geração de Leads', dataEntrada: '2026-05-18', observacoes: 'Lista dos contatos em anexo | Trello: https://trello.com/c/pmdx3oA9', arquivado: false },
+  { id: 19, nome: 'Pioneiro Baterias', telefone: '',                  etapaTrello: 'Geração de Leads', dataEntrada: '2026-05-18', observacoes: 'Trello: https://trello.com/c/3ndQDXGH', arquivado: false }
+];
+
+let state = {
+  leads: [],
+  busca: '',
+  filtroEtapa: 'todas',
+  mostrarArquivados: false,
+  modal: null
+};
+
+function carregar() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) { state.leads = JSON.parse(raw); return; }
+  } catch (e) {}
+  state.leads = JSON.parse(JSON.stringify(LEADS_INICIAIS));
+}
+
+function salvar() {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.leads)); } catch (e) {}
+}
+
+function metricas() {
+  const ativos = state.leads.filter(l => !l.arquivado);
+  const conta = e => ativos.filter(l => l.etapaTrello === e).length;
+  const proposta = conta('Proposta');
+  const negociacao = conta('Negociação');
+  const declinou = conta('Declinio');
+  const fechado = conta('2ª Edição ESG / Parceria');
+  const propostaEnviada = proposta + negociacao + declinou + fechado;
+  const todos = ativos.length;
+  return {
+    todos, proposta, negociacao, declinou, fechado, propostaEnviada,
+    geracao: conta('Geração de Leads'),
+    taxaProposta:   todos ? (propostaEnviada / todos) * 100 : 0,
+    taxaNegociacao: propostaEnviada ? (negociacao / propostaEnviada) * 100 : 0,
+    taxaFechamento: propostaEnviada ? (fechado / propostaEnviada) * 100 : 0,
+    taxaDeclinio:   propostaEnviada ? (declinou / propostaEnviada) * 100 : 0
+  };
+}
+
+function escapeHtml(s) {
+  if (s == null) return '';
+  return String(s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function extrairTrelloUrl(obs) {
+  const m = (obs || '').match(/https:\/\/trello\.com\/c\/\S+/);
+  return m ? m[0] : '';
+}
+
+function limparObs(obs) {
+  return (obs || '').replace(/Trello: https:\/\/\S+/, '').replace(/\|/g, '').replace(/\s+/g, ' ').trim();
+}
+
+// SVG icons
+const ICONS = {
+  plus:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  trash:    '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>',
+  download: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>',
+  save:     '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>',
+  upload:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>',
+  search:   '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>',
+  x:        '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  archive:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><line x1="10" y1="12" x2="14" y2="12"/></svg>',
+  restore:  '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5"/><polyline points="9 15 12 12 15 15"/><line x1="12" y1="12" x2="12" y2="19"/></svg>',
+  external: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  trend:    '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg>'
+};
+
+function renderFunilSVG(m) {
+  const etapas = [
+    { nome: 'Todos os leads',     valor: m.todos,            cor: '#3b82f6' },
+    { nome: 'Proposta enviada',   valor: m.propostaEnviada,  cor: '#6366f1' },
+    { nome: 'Em negociação',      valor: m.negociacao,       cor: '#f59e0b' },
+    { nome: 'Contrato fechado',   valor: m.fechado,          cor: '#10b981' }
+  ];
+  const max = Math.max(1, ...etapas.map(e => e.valor));
+
+  // Geometria
+  const W = 760, H = 340;
+  const padTop = 14, padBot = 14;
+  const totalH = H - padTop - padBot;
+  const gap = 8;
+  const n = etapas.length;
+  const stepH = (totalH - gap * (n - 1)) / n;
+
+  // Área do funil (esquerda) e área dos labels (direita)
+  const funnelLeft = 16;
+  const funnelRight = 430;
+  const funnelW = funnelRight - funnelLeft;
+  const centerX = (funnelLeft + funnelRight) / 2;
+  const labelX = 470;
+
+  const minRatio = 0.08;
+
+  let svg = `<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" width="100%" preserveAspectRatio="xMidYMid meet" style="max-height:340px">`;
+
+  for (let i = 0; i < n; i++) {
+    const cur = etapas[i];
+    const next = etapas[i + 1];
+    const ratioCur = Math.max(minRatio, cur.valor / max);
+    const ratioNext = next ? Math.max(minRatio, next.valor / max) : ratioCur * 0.75;
+    const wTop = ratioCur * funnelW;
+    const wBot = ratioNext * funnelW;
+    const y1 = padTop + i * (stepH + gap);
+    const y2 = y1 + stepH;
+    const yMid = (y1 + y2) / 2;
+    const x1Top = centerX - wTop / 2;
+    const x2Top = centerX + wTop / 2;
+    const x1Bot = centerX - wBot / 2;
+    const x2Bot = centerX + wBot / 2;
+    const points = `${x1Top},${y1} ${x2Top},${y1} ${x2Bot},${y2} ${x1Bot},${y2}`;
+
+    // Trapézio
+    svg += `<polygon points="${points}" fill="${cur.cor}"/>`;
+
+    // Número dentro: só se o trapézio for largo o suficiente
+    if (wTop >= 70) {
+      svg += `<text x="${centerX}" y="${yMid}" text-anchor="middle" dominant-baseline="central" fill="#fff" font-family="Inter,sans-serif" font-size="26" font-weight="800" style="letter-spacing:-0.5px">${cur.valor}</text>`;
+    }
+
+    // Linha conectora sutil até o label
+    svg += `<line x1="${x2Top + 4}" y1="${yMid}" x2="${labelX - 14}" y2="${yMid}" stroke="${cur.cor}" stroke-width="1" stroke-dasharray="2 3" opacity="0.35"/>`;
+
+    // Bolinha de cor
+    svg += `<circle cx="${labelX - 6}" cy="${yMid}" r="4" fill="${cur.cor}"/>`;
+
+    // Label: nome (negrito, escuro) + dados (cinza, menor)
+    const pct = max > 0 ? Math.round((cur.valor / max) * 100) : 0;
+    svg += `<text x="${labelX + 6}" y="${yMid - 6}" fill="#0f172a" font-family="Inter,sans-serif" font-size="14" font-weight="700">${escapeHtml(cur.nome)}</text>`;
+    svg += `<text x="${labelX + 6}" y="${yMid + 13}" fill="#64748b" font-family="Inter,sans-serif" font-size="12" font-weight="500">${cur.valor} ${cur.valor === 1 ? 'lead' : 'leads'}  ·  ${pct}% do topo</text>`;
+  }
+
+  svg += `</svg>`;
+  return svg;
+}
+
+function render() {
+  const m = metricas();
+  const app = document.getElementById('app');
+  const filtrados = state.leads.filter(l => {
+    if (!state.mostrarArquivados && l.arquivado) return false;
+    if (state.mostrarArquivados && !l.arquivado) return false;
+    if (state.filtroEtapa !== 'todas' && l.etapaTrello !== state.filtroEtapa) return false;
+    if (state.busca) {
+      const q = state.busca.toLowerCase();
+      if (!l.nome.toLowerCase().includes(q) && !(l.telefone || '').includes(state.busca)) return false;
+    }
+    return true;
+  });
+
+  app.innerHTML = `
+    <div class="max-w-7xl mx-auto p-4 md:p-6">
+      <header class="mb-6 fade-in">
+        <div class="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <h1 class="text-2xl md:text-3xl font-bold text-slate-900">Funil Comercial</h1>
+            <p class="text-sm text-slate-500 mt-1">Board Controle d. Mude a etapa de qualquer lead e veja o funil recalcular na hora.</p>
+          </div>
+          <div class="flex gap-2 flex-wrap">
+            <button data-action="novo" class="flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-lg hover:bg-slate-700 transition text-sm font-medium">${ICONS.plus} Novo lead</button>
+            <button data-action="salvar" class="flex items-center gap-2 bg-emerald-600 text-white px-4 py-2 rounded-lg hover:bg-emerald-700 transition text-sm font-medium" title="Baixar arquivo de backup">${ICONS.save} Salvar</button>
+            <button data-action="carregar" class="flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg hover:bg-slate-100 transition text-sm font-medium" title="Restaurar de um arquivo de backup">${ICONS.upload} Carregar</button>
+            <button data-action="csv"  class="flex items-center gap-2 bg-white border border-slate-300 text-slate-700 px-4 py-2 rounded-lg hover:bg-slate-100 transition text-sm font-medium">${ICONS.download} CSV</button>
+          </div>
+        </div>
+      </header>
+
+      <div class="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
+        ${kpiCard('Todos os leads', m.todos, 'bg-blue-500', '')}
+        ${kpiCard('Proposta enviada', m.propostaEnviada, 'bg-indigo-500', m.taxaProposta.toFixed(1) + '% do topo')}
+        ${kpiCard('Em negociação', m.negociacao, 'bg-amber-500', m.taxaNegociacao.toFixed(1) + '% da proposta')}
+        ${kpiCard('Declinou', m.declinou, 'bg-rose-500', m.taxaDeclinio.toFixed(1) + '% da proposta')}
+        ${kpiCard('Contrato fechado', m.fechado, 'bg-emerald-500', m.taxaFechamento.toFixed(1) + '% da proposta')}
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white rounded-xl border border-slate-200 p-5 lg:col-span-2">
+          <div class="flex items-center gap-2 mb-3">
+            <span class="text-slate-700">${ICONS.trend}</span>
+            <h2 class="font-semibold text-slate-800">Gráfico de Funil</h2>
+          </div>
+          <div class="flex justify-center">${renderFunilSVG(m)}</div>
+        </div>
+
+        <div class="bg-white rounded-xl border border-slate-200 p-5">
+          <h2 class="font-semibold text-slate-800 mb-4">Resultado final</h2>
+          <div class="space-y-3">
+            <div class="p-4 rounded-lg bg-emerald-50 border border-emerald-200">
+              <div class="text-xs font-medium text-emerald-700 uppercase tracking-wide">Contrato fechado</div>
+              <div class="text-3xl font-bold text-emerald-900 mt-1">${m.fechado}</div>
+              <div class="text-xs text-emerald-700 mt-1">2ª Edição ESG / Parceria</div>
+            </div>
+            <div class="p-4 rounded-lg bg-rose-50 border border-rose-200">
+              <div class="text-xs font-medium text-rose-700 uppercase tracking-wide">Declinou</div>
+              <div class="text-3xl font-bold text-rose-900 mt-1">${m.declinou}</div>
+              <div class="text-xs text-rose-700 mt-1">Etapa Declinio</div>
+            </div>
+            <div class="text-xs text-slate-500 pt-2 border-t border-slate-100">
+              Conversão: <strong class="text-slate-700">${m.taxaFechamento.toFixed(1)}%</strong> sobre proposta enviada
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200 p-5 mb-6">
+        <h2 class="font-semibold text-slate-800 mb-3">Distribuição por etapa do Trello</h2>
+        <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
+          ${ETAPAS_TRELLO.map(e => {
+            const qtd = state.leads.filter(l => l.etapaTrello === e && !l.arquivado).length;
+            const c = CORES[e];
+            return `<div class="p-3 rounded-lg border ${c.border} ${c.bg}">
+              <div class="text-xs font-medium ${c.text}">${escapeHtml(e)}</div>
+              <div class="text-2xl font-bold ${c.text} mt-1">${qtd}</div>
+            </div>`;
+          }).join('')}
+        </div>
+      </div>
+
+      <div class="bg-white rounded-xl border border-slate-200">
+        <div class="p-4 border-b border-slate-200 flex flex-wrap gap-3 items-center">
+          <div class="relative flex-1 min-w-[200px]">
+            <span class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400">${ICONS.search}</span>
+            <input id="inp-busca" type="text" value="${escapeHtml(state.busca)}" placeholder="Buscar por nome ou telefone..." class="w-full pl-9 pr-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-slate-500"/>
+          </div>
+          <select id="sel-etapa" class="border border-slate-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-slate-500">
+            <option value="todas" ${state.filtroEtapa === 'todas' ? 'selected' : ''}>Todas as etapas</option>
+            ${ETAPAS_TRELLO.map(e => `<option value="${escapeHtml(e)}" ${state.filtroEtapa === e ? 'selected' : ''}>${escapeHtml(e)}</option>`).join('')}
+          </select>
+          <label class="flex items-center gap-2 text-sm text-slate-700 cursor-pointer">
+            <input id="chk-arq" type="checkbox" ${state.mostrarArquivados ? 'checked' : ''} class="rounded"/>
+            Ver arquivados
+          </label>
+          <span class="text-sm text-slate-500 ml-auto">${filtrados.length} ${filtrados.length === 1 ? 'lead' : 'leads'}</span>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wide">
+              <tr>
+                <th class="text-left px-4 py-3 font-medium">Lead</th>
+                <th class="text-left px-4 py-3 font-medium">Telefone</th>
+                <th class="text-left px-4 py-3 font-medium">Etapa</th>
+                <th class="text-left px-4 py-3 font-medium">Observações</th>
+                <th class="text-right px-4 py-3 font-medium">Ações</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${filtrados.length === 0
+                ? `<tr><td colspan="5" class="text-center py-8 text-slate-400">Nenhum lead encontrado</td></tr>`
+                : filtrados.map(l => {
+                    const c = CORES[l.etapaTrello] || CORES['Geração de Leads'];
+                    const url = extrairTrelloUrl(l.observacoes);
+                    return `<tr class="border-t border-slate-100 hover:bg-slate-50 transition">
+                      <td class="px-4 py-3 font-medium text-slate-900">${escapeHtml(l.nome)}</td>
+                      <td class="px-4 py-3 text-slate-600">${l.telefone ? escapeHtml(l.telefone) : '<span class="text-slate-300">vazio</span>'}</td>
+                      <td class="px-4 py-3">
+                        <select data-action="mudar-etapa" data-id="${l.id}" class="tag-select text-xs font-medium px-2 py-1 rounded border ${c.border} ${c.bg} ${c.text} focus:outline-none cursor-pointer">
+                          ${ETAPAS_TRELLO.map(e => `<option value="${escapeHtml(e)}" ${l.etapaTrello === e ? 'selected' : ''}>${escapeHtml(e)}</option>`).join('')}
+                        </select>
+                      </td>
+                      <td class="px-4 py-3 text-slate-500 text-xs max-w-xs truncate" title="${escapeHtml(limparObs(l.observacoes))}">${escapeHtml(limparObs(l.observacoes)) || '<span class="text-slate-300">vazio</span>'}</td>
+                      <td class="px-4 py-3 text-right">
+                        <div class="flex justify-end gap-1">
+                          ${url ? `<a href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer" class="p-1.5 text-slate-400 hover:text-blue-600 hover:bg-blue-50 rounded transition" title="Abrir no Trello">${ICONS.external}</a>` : ''}
+                          <button data-action="arquivar" data-id="${l.id}" class="p-1.5 text-slate-400 hover:text-amber-600 hover:bg-amber-50 rounded transition" title="${l.arquivado ? 'Restaurar' : 'Arquivar'}">${l.arquivado ? ICONS.restore : ICONS.archive}</button>
+                          <button data-action="remover" data-id="${l.id}" class="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded transition" title="Remover">${ICONS.trash}</button>
+                        </div>
+                      </td>
+                    </tr>`;
+                  }).join('')
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="text-xs text-slate-400 text-center mt-4">
+        Dados salvos automaticamente no seu navegador. Use o botão Salvar para baixar um backup do estado atual.
+      </div>
+    </div>
+
+    ${state.modal === 'novo' ? modalNovoLead() : ''}
+  `;
+
+  attachListeners();
+}
+
+function kpiCard(label, valor, cor, sub) {
+  return `<div class="bg-white rounded-xl border border-slate-200 p-4 relative overflow-hidden">
+    <div class="absolute top-0 left-0 w-1 h-full ${cor}"></div>
+    <div class="text-xs font-medium text-slate-500 uppercase tracking-wide">${label}</div>
+    <div class="text-3xl font-bold text-slate-900 mt-1">${valor}</div>
+    ${sub ? `<div class="text-xs text-slate-400 mt-1">${sub}</div>` : ''}
+  </div>`;
+}
+
+function modalNovoLead() {
+  return `
+    <div data-modal-bg class="fixed inset-0 bg-slate-900/40 flex items-center justify-center p-4 z-50">
+      <div class="bg-white rounded-xl shadow-xl max-w-md w-full p-5" onclick="event.stopPropagation()">
+        <div class="flex items-center justify-between mb-4">
+          <h3 class="font-bold text-lg text-slate-900">Novo lead</h3>
+          <button data-action="fechar-modal" class="text-slate-400 hover:text-slate-700">${ICONS.x}</button>
+        </div>
+        <div class="space-y-3">
+          <div>
+            <label class="text-xs font-medium text-slate-600 block mb-1">Nome</label>
+            <input id="nl-nome" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-slate-500" placeholder="Nome do lead" autofocus/>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600 block mb-1">Telefone</label>
+            <input id="nl-tel" type="text" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-slate-500" placeholder="(41) 99999-9999"/>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600 block mb-1">Etapa</label>
+            <select id="nl-etapa" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-slate-500">
+              ${ETAPAS_TRELLO.map(e => `<option value="${escapeHtml(e)}">${escapeHtml(e)}</option>`).join('')}
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600 block mb-1">Observações</label>
+            <textarea id="nl-obs" rows="2" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-slate-500 resize-none" placeholder="Contato, link do Trello, etc."></textarea>
+          </div>
+          <div class="flex gap-2 pt-2">
+            <button data-action="fechar-modal" class="flex-1 px-4 py-2 border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 text-sm font-medium">Cancelar</button>
+            <button data-action="salvar-novo" class="flex-1 px-4 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-700 text-sm font-medium">Adicionar</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function modalReset_REMOVIDO() { return ''; }
+
+function attachListeners() {
+  // Header actions
+  document.querySelectorAll('[data-action]').forEach(el => {
+    const action = el.getAttribute('data-action');
+    if (action === 'novo') el.onclick = () => { state.modal = 'novo'; render(); };
+    if (action === 'csv') el.onclick = exportarCSV;
+    if (action === 'salvar') el.onclick = salvarBackup;
+    if (action === 'carregar') el.onclick = carregarBackup;
+    if (action === 'fechar-modal') el.onclick = () => { state.modal = null; render(); };
+    if (action === 'salvar-novo') el.onclick = salvarNovoLead;
+    if (action === 'arquivar') el.onclick = () => {
+      const id = parseInt(el.getAttribute('data-id'));
+      state.leads = state.leads.map(l => l.id === id ? { ...l, arquivado: !l.arquivado } : l);
+      salvar(); render();
+    };
+    if (action === 'remover') el.onclick = () => {
+      const id = parseInt(el.getAttribute('data-id'));
+      const lead = state.leads.find(l => l.id === id);
+      if (confirm(`Remover "${lead?.nome}" permanentemente?`)) {
+        state.leads = state.leads.filter(l => l.id !== id);
+        salvar(); render();
+      }
+    };
+    if (action === 'mudar-etapa') el.onchange = (e) => {
+      const id = parseInt(el.getAttribute('data-id'));
+      state.leads = state.leads.map(l => l.id === id ? { ...l, etapaTrello: e.target.value } : l);
+      salvar(); render();
+    };
+  });
+
+  // Fechar modal clicando no backdrop
+  document.querySelectorAll('[data-modal-bg]').forEach(el => {
+    el.onclick = (e) => { if (e.target === el) { state.modal = null; render(); } };
+  });
+
+  // Busca, filtro, arquivados
+  const busca = document.getElementById('inp-busca');
+  if (busca) {
+    busca.oninput = (e) => {
+      state.busca = e.target.value;
+      // re-render sem perder foco no campo
+      render();
+      const novo = document.getElementById('inp-busca');
+      if (novo) {
+        novo.focus();
+        novo.setSelectionRange(state.busca.length, state.busca.length);
+      }
+    };
+  }
+  const sel = document.getElementById('sel-etapa');
+  if (sel) sel.onchange = (e) => { state.filtroEtapa = e.target.value; render(); };
+  const chk = document.getElementById('chk-arq');
+  if (chk) chk.onchange = (e) => { state.mostrarArquivados = e.target.checked; render(); };
+
+  // Enter no campo nome do modal
+  const nlNome = document.getElementById('nl-nome');
+  if (nlNome) {
+    nlNome.onkeydown = (e) => { if (e.key === 'Enter') salvarNovoLead(); };
+    nlNome.focus();
+  }
+}
+
+function salvarNovoLead() {
+  const nome = document.getElementById('nl-nome').value.trim();
+  if (!nome) { alert('Informe o nome do lead.'); return; }
+  const telefone = document.getElementById('nl-tel').value.trim();
+  const etapa = document.getElementById('nl-etapa').value;
+  const obs = document.getElementById('nl-obs').value.trim();
+  const novoId = Math.max(0, ...state.leads.map(l => l.id)) + 1;
+  state.leads.push({
+    id: novoId, nome, telefone, etapaTrello: etapa,
+    dataEntrada: new Date().toISOString().slice(0, 10),
+    observacoes: obs, arquivado: false
+  });
+  salvar();
+  state.modal = null;
+  render();
+}
+
+function exportarCSV() {
+  const linhas = [
+    ['ID', 'Nome', 'Telefone', 'Etapa', 'Data Entrada', 'Observacoes', 'Arquivado'].join(';'),
+    ...state.leads.map(l => [
+      l.id,
+      `"${(l.nome || '').replace(/"/g, '""')}"`,
+      `"${l.telefone || ''}"`,
+      `"${l.etapaTrello}"`,
+      l.dataEntrada || '',
+      `"${(l.observacoes || '').replace(/"/g, '""')}"`,
+      l.arquivado ? 'Sim' : 'Nao'
+    ].join(';'))
+  ].join('\n');
+  // BOM para Excel reconhecer UTF-8
+  const blob = new Blob(['\ufeff' + linhas], { type: 'text/csv;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = `funil_controle_d_${new Date().toISOString().slice(0,10)}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function mostrarToast(mensagem, tipo) {
+  const cor = tipo === 'erro' ? 'bg-rose-600' : 'bg-emerald-600';
+  const t = document.createElement('div');
+  t.className = `fixed bottom-6 right-6 ${cor} text-white px-5 py-3 rounded-lg shadow-lg text-sm font-medium z-[60] fade-in`;
+  t.textContent = mensagem;
+  document.body.appendChild(t);
+  setTimeout(() => {
+    t.style.transition = 'opacity 0.3s';
+    t.style.opacity = '0';
+    setTimeout(() => t.remove(), 300);
+  }, 2200);
+}
+
+function salvarBackup() {
+  const payload = {
+    versao: 1,
+    exportadoEm: new Date().toISOString(),
+    totalLeads: state.leads.length,
+    leads: state.leads
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+  a.href = url;
+  a.download = `funil_controle_d_backup_${stamp}.json`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+  // Reforça o save no localStorage também
+  salvar();
+  mostrarToast(`Backup salvo. ${state.leads.length} ${state.leads.length === 1 ? 'lead' : 'leads'} exportados.`);
+}
+
+function carregarBackup() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const data = JSON.parse(ev.target.result);
+        const leadsCarregados = Array.isArray(data) ? data : data.leads;
+        if (!Array.isArray(leadsCarregados)) {
+          mostrarToast('Arquivo inválido. Esperava um backup do funil.', 'erro');
+          return;
+        }
+        // Validação mínima
+        const validos = leadsCarregados.filter(l => l && typeof l.nome === 'string' && typeof l.etapaTrello === 'string');
+        if (validos.length === 0) {
+          mostrarToast('Nenhum lead válido no arquivo.', 'erro');
+          return;
+        }
+        const msg = `Substituir os ${state.leads.length} leads atuais por ${validos.length} do arquivo?`;
+        if (!confirm(msg)) return;
+        // Garante IDs
+        state.leads = validos.map((l, i) => ({
+          id: typeof l.id === 'number' ? l.id : i + 1,
+          nome: l.nome,
+          telefone: l.telefone || '',
+          etapaTrello: ETAPAS_TRELLO.includes(l.etapaTrello) ? l.etapaTrello : 'Geração de Leads',
+          dataEntrada: l.dataEntrada || new Date().toISOString().slice(0, 10),
+          observacoes: l.observacoes || '',
+          arquivado: !!l.arquivado
+        }));
+        salvar();
+        render();
+        mostrarToast(`${validos.length} ${validos.length === 1 ? 'lead carregado' : 'leads carregados'} com sucesso.`);
+      } catch (err) {
+        mostrarToast('Erro ao ler o arquivo. Verifique se é um JSON válido.', 'erro');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// Boot
+carregar();
+render();
+</script>
+</body>
+</html>
